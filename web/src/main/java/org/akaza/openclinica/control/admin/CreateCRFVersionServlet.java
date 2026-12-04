@@ -136,6 +136,13 @@ public class CreateCRFVersionServlet extends SecureController {
                 e.printStackTrace();
             }
             session.setAttribute("tempFileName", tempFile);
+            // No parsed CRF in the session: the upload failed, or this is a fresh
+            // session (e.g. a replayed confirm URL after re-login). Start over.
+            if (errors.isEmpty() && session.getAttribute("nib") == null) {
+                addPageMessage(respage.getString("preview_data_has_timed_out"));
+                forwardPage(Page.CREATE_CRF_VERSION);
+                return;
+            }
             // YW, at this point, if there are errors, they point to no file
             // provided and/or not xls format
             if (errors.isEmpty()) {

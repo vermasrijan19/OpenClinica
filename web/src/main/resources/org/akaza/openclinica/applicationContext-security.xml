@@ -101,7 +101,13 @@
     
      <bean id="concurrencyFilter" class="org.springframework.security.web.session.ConcurrentSessionFilter">
         <constructor-arg ref="sessionRegistry" />
-        <constructor-arg value="/MainMenu" />
+        <!-- Not the deprecated (registry, String) constructor: in Spring Security 5.8 it
+             never initializes redirectStrategy, so expired sessions throw an NPE (HTTP 500). -->
+        <constructor-arg>
+            <bean class="org.springframework.security.web.session.SimpleRedirectSessionInformationExpiredStrategy">
+                <constructor-arg value="/MainMenu" />
+            </bean>
+        </constructor-arg>
         <property name="logoutHandlers">
             <list>
                <ref bean="openClinicaLogoutHandler"/>
