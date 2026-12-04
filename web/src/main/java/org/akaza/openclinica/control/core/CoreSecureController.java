@@ -308,7 +308,9 @@ public abstract class CoreSecureController extends HttpServlet {
     private void process(HttpServletRequest request, HttpServletResponse response) throws OpenClinicaException, UnsupportedEncodingException {
 
         request.setCharacterEncoding("UTF-8");
-        response.setHeader("Content-Encoding", "gzip");
+        // No "Content-Encoding: gzip" header here: the body is not compressed by the app
+        // (the pjl CompressingFilter that used to gzip it is gone). Tomcat's connector
+        // compression adds the header itself when it actually compresses.
 
         HttpSession session = request.getSession();
         // BWP >> 1/8/2008
