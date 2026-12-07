@@ -131,9 +131,11 @@ public class CreateCRFVersionServlet extends SecureController {
                 forwardPage(Page.CREATE_CRF_VERSION);
                 return;
             } catch (Exception e) {
-                //
-                logger.warn("*** Found exception during file upload***");
-                e.printStackTrace();
+                logger.warn("*** Found exception during file upload***", e);
+                // Without an error here the page would fall through to the
+                // misleading "preview data has timed out" message below.
+                Validator.addError(errors, "excel_file", resword.getString("the_application_encountered_a_problem_uploading_CRF") + ": "
+                    + e.getMessage());
             }
             session.setAttribute("tempFileName", tempFile);
             // No parsed CRF in the session: the upload failed, or this is a fresh
@@ -396,6 +398,24 @@ public class CreateCRFVersionServlet extends SecureController {
      * @param version
      * @throws Exception
      */
+    /** True when the file starts with the zip signature "PK", as an Excel 2007+ (.xlsx) workbook does. */
+    private static boolean isZipFile(File file) {
+        InputStream in = null;
+        try {
+            in = new FileInputStream(file);
+            return in.read() == 'P' && in.read() == 'K';
+        } catch (IOException e) {
+            return false;
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
     public String uploadFile(String theDir, CRFVersionBean version) throws Exception {
         List<File> theFiles = uploadHelper.returnFiles(request, context, theDir);
         // Enumeration files = multi.getFileNames();
@@ -413,6 +433,14 @@ public class CreateCRFVersionServlet extends SecureController {
             } else if (f.getName().indexOf(".xls") < 0 && f.getName().indexOf(".XLS") < 0) {
                 logger.debug("file name:" + f.getName());
                 Validator.addError(errors, "excel_file", respage.getString("file_you_uploaded_not_seem_excel_spreadsheet"));
+                session.setAttribute("version", version);
+                return tempFile;
+
+            } else if (isZipFile(new File(theDir + f.getName()))) {
+                // An Excel 2007+ (.xlsx) workbook is a zip archive, which the POI
+                // version used here cannot read; only the .xls format is supported.
+                logger.debug("file is in Excel 2007+ format: " + f.getName());
+                Validator.addError(errors, "excel_file", respage.getString("file_you_uploaded_is_xlsx"));
                 session.setAttribute("version", version);
                 return tempFile;
 
