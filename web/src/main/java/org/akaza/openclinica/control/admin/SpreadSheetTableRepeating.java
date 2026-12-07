@@ -139,6 +139,47 @@ public class SpreadSheetTableRepeating implements SpreadSheetTable {
         return this.crfId;
     }
 
+    /** Template version for a pre-3.1 Groups sheet, which has no GROUP_LAYOUT column. */
+    static final String LEGACY_GROUPS_VERSION = "Version: 3.0";
+
+    /**
+     * Returns the CRF template version, which decides the Groups sheet layout. It is read from
+     * cell A2 of the Instructions sheet. A workbook without that sheet gets a version inferred
+     * from the Groups header: "" (current layout) when column B is GROUP_LAYOUT, otherwise
+     * {@link #LEGACY_GROUPS_VERSION}.
+     */
+    static String templateVersion(HSSFWorkbook wb) {
+        HSSFSheet instructions = null;
+        HSSFSheet groups = null;
+        for (int i = 0; i < wb.getNumberOfSheets(); i++) {
+            String name = wb.getSheetName(i);
+            if ("Instructions".equalsIgnoreCase(name)) {
+                instructions = wb.getSheetAt(i);
+            } else if ("Groups".equalsIgnoreCase(name)) {
+                groups = wb.getSheetAt(i);
+            }
+        }
+        HSSFCell cell = cellAt(instructions, 1, 0);
+        if (cell != null) {
+            return cell.toString().trim();
+        }
+        if (groups == null) {
+            return "";
+        }
+        cell = cellAt(groups, 0, 1);
+        if (cell != null && cell.toString().trim().toUpperCase().startsWith("GROUP_LAYOUT")) {
+            return "";
+        }
+        return LEGACY_GROUPS_VERSION;
+    }
+
+    private static HSSFCell cellAt(HSSFSheet sheet, int row, int col) {
+        if (sheet == null || sheet.getRow(row) == null) {
+            return null;
+        }
+        return sheet.getRow(row).getCell((short) col);
+    }
+
     public NewCRFBean toNewCRF(javax.sql.DataSource ds, ResourceBundle resPageMsg) throws IOException, CRFReadingException {
 
         String dbName = SQLInitServlet.getDBName();
@@ -198,9 +239,8 @@ public class SpreadSheetTableRepeating implements SpreadSheetTable {
                     .add("The excel spreadsheet doesn't have required valid worksheets. Please check whether it contains"
                         + " sheets of CRF, Sections and Items.");
         }
-        HSSFSheet sheet = wb.getSheetAt(4);
-        HSSFCell insCell = sheet.getRow(1).getCell((short) 0);
-        String versionNo = insCell.toString();
+        HSSFSheet sheet;
+        String versionNo = templateVersion(wb);
         // check to see if questions are referencing a valid section name, tbh
         // 7/30
         for (int j = 0; j < numSheets; j++) {

@@ -192,9 +192,7 @@ public final class SpreadsheetPreviewNw implements Preview {
         HSSFSheet sheet;
         HSSFRow row;
         HSSFCell cell;
-        sheet = workbook.getSheetAt(4);
-        cell = sheet.getRow(1).getCell((short) 0);
-        String version = cell.getStringCellValue();
+        String version = SpreadSheetTableRepeating.templateVersion(workbook);
         // static group headers for a CRF; TODO: change these so they are not
         // static and hard-coded
         // BWP>>remove "group_borders" column
